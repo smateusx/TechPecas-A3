@@ -1,6 +1,6 @@
 -- =====================================================================
 -- TechPeças Digital - Loja e-commerce de peças de computador
--- Script alinhado ao modelo modelo/Loja_e-commerce_A3.mwb (MySQL Workbench)
+-- Script gerado a partir do modelo Loja_e-commerce_A3_1.mwb (MySQL Workbench)
 -- =====================================================================
 
 DROP DATABASE IF EXISTS techpecas;
@@ -168,14 +168,14 @@ CREATE TABLE `Transportadora` (
   UNIQUE INDEX `CNPJ_Transportador_UNIQUE` (`CNPJ_Transportadora`)
 ) ENGINE = InnoDB;
 
--- Tabela Pagamento
+-- Tabela Pagamentos
 CREATE TABLE `Pagamento` (
   `id_Pagamentos` INT NOT NULL AUTO_INCREMENT,
   `forma_de_Pagamento` ENUM(
         'Cartão de crédito', 'Cartão de débito', 'Pix',
         'Boleto') NULL,
   `numero_parcela_Pagamento` TINYINT NULL,
-  `status_Pagamento` ENUM('Pendente', 'Aprovado', 'Recusado', 'Estornado') NOT NULL DEFAULT 'Pendente',
+  `status_Pagamento` ENUM('Pendente', 'Aprovado', 'Recusado', 'Estornado') NULL,
   `data_Pagamento` DATETIME NULL,
   `data_vencimento_Pagamento` DATE NULL,
   `valor_Pagamento` DECIMAL(10,2) NOT NULL,
@@ -196,8 +196,9 @@ CREATE TABLE `Entrega` (
   `data_envio_Entrega` DATETIME NULL,
   `data_Entrega` DATETIME NULL,
   `status_Entrega` ENUM(
+        'Pedido entregue', 'Pedido não entregue',
         'Aguardando envio', 'Em trânsito', 'Entregue',
-        'Devolvida') NOT NULL DEFAULT 'Aguardando envio',
+        'Devolvida') NULL DEFAULT 'Aguardando envio',
   `entrega_id_Pedido` INT NOT NULL,
   `entrega_id_Transportadora` INT NOT NULL,
   PRIMARY KEY (`id_Entrega`),
