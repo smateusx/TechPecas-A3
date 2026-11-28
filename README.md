@@ -12,9 +12,13 @@ No MySQL Workbench, nesta ordem:
 
 ## Aplicação
 
+A interface é Streamlit 1.67, com páginas em `app_pages/` e o SQL em `utils/banco.py`.
+
 ```bash
+py -3 -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-streamlit run app/app.py
+streamlit run streamlit_app.py
 ```
 
-Na barra lateral, informe host, porta, usuário e senha do MySQL. O banco é `techpecas`. Na máquina virtual, troque o host pelo IP da VM.
+Na barra lateral, informe host, porta, usuário e senha do MySQL. O banco é `techpecas`. Na máquina virtual, troque o host pelo IP da VM. A senha não fica no código.

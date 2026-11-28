@@ -1,0 +1,143 @@
+Contexto do projeto TechPeças Digital para continuar em outra IA.
+Repositório local: C:\Users\teu02\TechPecas-A3
+Remoto: https://github.com/smateusx/TechPecas-A3
+Branch: main
+Último commit enviado: 9c50cd1
+A reescrita para Streamlit 1.67 ainda não foi commitada.
+
+## Contexto
+
+Projeto de faculdade (A3, Unifacs, Oracle Academy Database Design & Programming with SQL). O cenário atribuído é a loja TechPeças Digital, em Salvador, cerca de 1500 pedidos por mês, hoje em planilhas. Não é o modelo de clínica SaúdeDigital que aparece como exemplo no edital.
+
+O edital vale 40 pontos: relatório técnico 10, demonstração (VirtualBox + Workbench + CRUD) 10, defesa individual 10, certificados Oracle 10. O barema também exige GitHub com SQL, DER, README e commits de membros do grupo. Sem repositório acessível, um critério zera.
+
+A aplicação precisa fazer leitura, criação e exclusão ou inativação, com SQL explícito. A pilha recomendada é Python, conector MySQL e um framework rápido como Streamlit. Outras linguagens são aceitas se o SQL continuar explícito.
+
+O usuário é Mateus (smateusx). Ele commita e dá push sozinho. Não criar commit nem push sem pedido explícito. Interface e respostas em português. Ele não vai subir MySQL nem a VM agora. A máquina virtual com VirtualBox e MariaDB/MySQL é de outro colega. O relatório em PDF é de outro colega.
+
+## O que já está no GitHub
+
+Commits em main, do mais antigo ao mais novo:
+
+- 41b0702 commit inicial
+- 512daf4 cenário, regras de negócio, memorial e resumo do modelo ER
+- efbacce modelo do MySQL Workbench
+- 3ab4576 DDL inicial
+- 7b8fa16 modelo renomeado para .mwb
+- c972861 .gitattributes marca PDF, MWB e ZIP como binários
+- 12a86f0 modelo do Workbench atualizado
+- 5a71e93 correções no modelo: CHECKs, status, cardinalidade e nome do schema techpecas
+- 495a3a9 sql/02_dml.sql e sql/03_dql.sql
+- 50117ea memorial v7 e DDL trazidos por um colega
+- 9c50cd1 primeira versão do CRUD em Streamlit (app/app.py, Streamlit 1.41.1)
+
+Arquivos rastreados: .gitattributes, .gitignore, README.md, app/app.py (apagado só no disco, ainda no Git), PDFs em docs/, modelo/Loja_e-commerce_A3.mwb, requirements.txt, sql/TechPecas_schema.sql, sql/02_dml.sql, sql/03_dql.sql.
+
+O histórico de commits é só deste usuário. O barema pede commits de outros integrantes.
+
+## Modelo de dados
+
+15 tabelas InnoDB, 16 chaves estrangeiras, ON DELETE e ON UPDATE em NO ACTION. Banco chamado techpecas (antes era mydb).
+
+N:N por Itempedido (chave primária composta) e ItemCompra (chave substituta). Estoque é 1:1 identificador com Produto. Categoria tem auto-relacionamento. A tabela de pagamento se chama Pagamento no singular. A chave primária continua id_Pagamentos. A chave estrangeira continua fk_Pagamentos_Pedido1.
+
+Itempedido.preco_unitario_Item guarda o preço no momento da venda (RN18). valor_Pedido é um instantâneo gravado (itens mais frete), não um campo calculado pelo banco. Telefone obrigatório, linha de estoque, itens do pedido e itens da compra são regras da aplicação, dentro de transação. A chave estrangeira sozinha não exige esses mínimos.
+
+O endereço do pedido tem de ser do mesmo cliente. Isso é validado no aplicativo com um SELECT. Uma chave estrangeira composta foi descrita no memorial v7 como evolução futura e não foi implementada.
+
+O arquivo modelo/Loja_e-commerce_A3.mwb foi corrigido no Workbench 8.0.42, catálogo gravado como 8.0.36, e está no commit 5a71e93. Correções que ficaram no .mwb: schema techpecas; CHECK de quantidade em Itempedido e ItemCompra; data_atualizacao com CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP; lado filho de Categoria obrigatório; status_Entrega com enum reduzido e NOT NULL; status_Pagamento NOT NULL com padrão Pendente; nomes de índice sem espaço. Workbench.saveModel() foi chamado sem caminho. import grt derruba o script, porque grt já vem injetado.
+
+O colega substituiu só o SQL, no commit 50117ea. O .mwb não foi alterado de novo. Por isso o modelo e o sql/TechPecas_schema.sql divergem em dois pontos:
+
+- No SQL atual, status_Pagamento é ENUM que aceita nulo, sem DEFAULT 'Pendente'.
+- No SQL atual, status_Entrega mistura valores antigos e novos: Pedido entregue, Pedido não entregue, Aguardando envio, Em trânsito, Entregue, Devolvida. Aceita nulo e o padrão é Aguardando envio.
+
+O restante do SQL do colega coincide com o memorial v7: data_atualizacao com ON UPDATE, numero_Nota_Fiscal_Compra VARCHAR(44), CHECK quantidade_Item > 0 e CHECK quantidade_Comprada > 0. O comentário do arquivo ainda diz "-- Tabela Pagamentos", mas o CREATE TABLE é Pagamento. O cabeçalho ainda cita geração a partir de Loja_e-commerce_A3_1.mwb.
+
+O DML continua válido porque os status inseridos existem nesse enum mais largo.
+
+## Dados de teste (sql/02_dml.sql)
+
+Categorias: Hardware, Armazenamento, SSD, Memória, Placa de vídeo, Periféricos. Marcas: Samsung, Kingston, ASUS, Logitech, Corsair. Seis clientes. Ana tem dois telefones. O telefone comercial de id 2 é apagado no fim. Há endereços, seis produtos, três fornecedores (um inativo) e duas compras (uma recebida com nota fiscal de 44 caracteres, outra Solicitada). Duas transportadoras.
+
+Cinco pedidos com datas e totais explícitos:
+
+1. Ana, 2026-10-05, Pago, total 1044,70 = 449,90 + 2×279,90 + frete 35. Pagamentos 500 no Pix e 544,70 no cartão.
+2. Ana, 2026-11-20, Aguardando pagamento, 171,90, boleto pendente, data_Pagamento nula.
+3. Bruno, 2026-11-02, Cancelado, 2248,90, cartão recusado.
+4. Carla, inserida em Em separação e depois atualizada para Enviado, 277,90, rastreio BR123456789TL, Em trânsito, Nordeste Express.
+5. Diego, 2026-09-28, Entregue, 317,80, rastreio QD987654321BR.
+
+A fonte Corsair nunca é vendida. A memória fica com estoque 3 e mínimo 8. O SSD de 512 fica com estoque 0 e mínimo 4. O UPDATE deixa 1 unidade reservada do mouse, produto 4. Um DELETE comentado do cliente 1 falharia por NO ACTION.
+
+sql/03_dql.sql tem consultas de gestão: receita por produto sem cancelados, itens mais vendidos incluindo cancelados, pedidos de novembro de 2026 por status, estoque abaixo do mínimo, quitado contra em aberto, rastreio com LEFT JOIN, clientes por categoria sem cancelados, produtos sem venda efetiva (a fonte e a RTX, que só aparece no pedido cancelado).
+
+## Aplicação que está no Git (9c50cd1)
+
+Era um único app/app.py, Streamlit 1.41.1 e mysql-connector-python 9.1.0. Quatro telas num st.sidebar.radio: Pedidos, Cadastrar cliente, Novo pedido, Produtos e estoque. Conexão na barra lateral: host 127.0.0.1, porta 3306, usuário root, senha vazia, banco sempre techpecas. autocommit desligado, charset utf8mb4.
+
+Regras que continuam valendo na versão nova:
+
+- Senha do cliente em SHA-256. O memorial cita bcrypt só como exemplo. Não foi trocado.
+- Cadastro de cliente é uma transação: Cliente, Telefone e Endereco. CPF com 11 dígitos. Erro 1062 vira mensagem de CPF ou e-mail duplicado.
+- Novo pedido confere se o endereço é do cliente, lê estoque e preço com FOR UPDATE, recusa se a quantidade livre (disponível menos reservada) não chega, grava o pedido como Aguardando pagamento, copia o preço do catálogo para o item e soma quantidade_reservada.
+- Cancelar é lógico. Recusa pedido já Cancelado ou Entregue. Devolve a reserva com GREATEST(reservada - quantidade, 0) e muda o status para Cancelado. O registro não é apagado.
+- O IN dos status é montado só com placeholders %s, a partir da tupla fixa de status. Datas usam %%s porque a string SQL passa por formatação de porcentagem.
+- Não há tela de produto nem de compra. A regra de compra com itens (RN31) não virou tela.
+- Nada disso foi executado contra um MySQL real.
+
+## O que mudou no disco e ainda não foi commitado
+
+A skill developing-with-streamlit foi instalada no usuário, em C:\Users\teu02\.agents\skills\developing-with-streamlit, com:
+
+npx skills add https://github.com/streamlit/agent-skills --skill developing-with-streamlit --agent cursor -g -y
+
+O repositório dessa skill está arquivado. A partir do Streamlit 1.57 a documentação vem dentro do pacote. O discover.py da skill, apontando para C:\Users\teu02\TechPecas-A3, achou a skill empacotada do Streamlit 1.67.0 em .venv\Lib\site-packages\streamlit\.agents\skills\developing-with-streamlit\SKILL.md. No Windows, python3 é um atalho da Microsoft Store e falha. O .venv do projeto faz o script achar o interpretador certo.
+
+Alterações locais, ainda fora do Git:
+
+- requirements.txt: streamlit==1.67.0 e mysql-connector-python==9.1.0
+- app/app.py apagado
+- entrada nova: streamlit_app.py
+- páginas: app_pages/pedidos.py, app_pages/cliente.py, app_pages/novo_pedido.py, app_pages/estoque.py
+- SQL e transações: utils/banco.py
+- tema: .streamlit/config.toml, copiado do modelo shadcn-dual da skill, com claro e escuro
+- .gitignore também ignora .streamlit/secrets.toml
+- README.md atualizado para streamlit run streamlit_app.py
+- .venv/ existe e está no .gitignore. O ty 0.0.112 foi instalado só nesse ambiente, para checagem de tipos, e não entrou no requirements.txt
+
+Padrões aplicados a partir da skill, sem mudar o SQL:
+
+- st.navigation e st.Page, menu no topo, ícones Material
+- páginas como script, lógica fora da interface
+- use_container_width removido
+- st.dataframe com alt e column_config
+- sexo em st.segmented_control
+- status em st.pills com seleção múltipla
+- formulários continuam agrupando o cadastro e o pedido. O cliente do pedido fica fora do formulário porque o endereço depende dele
+- alertas com title
+- leituras em @st.cache_data(ttl="1m", max_entries=64). Depois de um COMMIT, o cache é limpo. A conexão não é cacheada, porque cada transação abre e fecha a sua
+- títulos das páginas ficam só em streamlit_app.py
+
+Como subir, no Git Bash, dentro de ~/TechPecas-A3:
+
+source .venv/Scripts/activate
+streamlit run streamlit_app.py
+
+No PowerShell o ativador é .venv\Scripts\activate. No Git Bash a barra invertida some e o comando quebra. Deixe o terminal aberto. Ctrl+C desliga o servidor.
+
+Quando o MySQL existir, rodar no Workbench, nesta ordem: sql/TechPecas_schema.sql, sql/02_dml.sql, sql/03_dql.sql. Na barra lateral, host 127.0.0.1 se o banco estiver na máquina local, ou o IP da VM. Porta 3306, usuário e senha os da VM, banco sempre techpecas. Botão Testar conexão antes de gravar.
+
+## O que foi verificado
+
+O app em http://localhost:8501 abriu com o menu Pedidos, Cadastrar cliente, Novo pedido e Produtos e estoque, a barra de conexão e o filtro de status. Sem MySQL, Pedidos mostra Can't connect to MySQL server on '127.0.0.1:3306' (10061). Cadastrar, abrir pedido e cancelar não foram testados contra um banco.
+
+Havia dois processos na porta 8501. Um antigo, streamlit run app/app.py com Streamlit 1.41, ficava com a conexão do navegador. O novo, do .venv, também escutava a porta. O antigo foi encerrado. O navegador precisou de Ctrl+F5. O servidor que vale é o da janela do Git Bash, Streamlit 1.67, comando streamlit run streamlit_app.py.
+
+O python3 do Windows não é o Python de verdade. O que funciona é py -3 ou o Python do .venv.
+
+## O que ainda não é deste usuário
+
+VM e execução dos três scripts SQL. DER exportado pelo Workbench. O resumo em PDF tem diagramas redesenhados, não capturas do Workbench. Relatório único em PDF. Slides. Certificados Oracle, que são individuais e valem 10 pontos. Commits dos outros integrantes. Defesa, com um ponto de fala para cada pessoa.
+
+O CRUD pedido pelo edital está escrito, mas nunca rodou num MySQL ligado.
