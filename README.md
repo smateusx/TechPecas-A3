@@ -22,3 +22,18 @@ streamlit run streamlit_app.py
 ```
 
 Na barra lateral, informe host, porta, usuário e senha do MySQL. O banco é `techpecas`. Na máquina virtual, troque o host pelo IP da VM. A senha não fica no código.
+
+## Acesso à máquina virtual
+
+A máquina virtual Ubuntu Server com MariaDB está disponível para os integrantes do projeto.
+
+**Arquivo:** servidor-banco.ova  
+**Formato:** OVA  
+**Virtualizador:** Oracle VirtualBox  
+**Sistema operacional:** Ubuntu Server  
+**Banco de dados:** MariaDB 11.8.6  
+**Porta:** 3306
+
+### Download da máquina virtual
+
+[Baixar máquina virtual pelo Google Drive](https://drive.google.com/file/d/1X03FoJ_zmf5NkjCaGgwqGH7EcIV69Ti2/view?usp=sharing)
