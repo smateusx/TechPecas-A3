@@ -113,9 +113,23 @@ def cadastrar_cliente(dados):
         raise ValueError("Informe uma senha.")
     if not dados["telefone"]:
         raise ValueError("Informe ao menos um telefone.")
-    obrigatorios = ("nome", "email", "rua", "numero", "bairro", "cidade", "uf", "cep")
-    if any(not str(dados[campo]).strip() for campo in obrigatorios):
-        raise ValueError("Preencha nome, e-mail e o endereço.")
+    rotulos = {
+        "nome": "nome",
+        "email": "e-mail",
+        "rua": "rua",
+        "numero": "número",
+        "bairro": "bairro",
+        "cidade": "cidade",
+        "uf": "UF",
+        "cep": "CEP",
+    }
+    faltando = [
+        rotulo
+        for campo, rotulo in rotulos.items()
+        if not str(dados[campo] or "").strip()
+    ]
+    if faltando:
+        raise ValueError("Preencha %s." % ", ".join(faltando))
     if dados["sexo"] is None:
         raise ValueError("Informe o sexo.")
     if len(dados["uf"].strip()) != 2:
@@ -165,6 +179,54 @@ def cadastrar_cliente(dados):
             ),
         )
         return id_cliente
+
+    return transacao(gravar)
+
+
+def ajustar_estoque(id_produto, quantidade, entrada):
+    """Entrada ou saída no disponível. A saída não pode passar do saldo livre."""
+    quantidade = int(quantidade)
+    if quantidade <= 0:
+        raise ValueError("Informe uma quantidade maior que zero.")
+
+    def gravar(cursor):
+        cursor.execute(
+            """
+            SELECT quantidade_disponivel_Estoque, quantidade_reservada_Estoque
+            FROM Estoque
+            WHERE estoque_id_Produto = %s
+            FOR UPDATE
+            """,
+            (id_produto,),
+        )
+        linha = cursor.fetchone()
+        if not linha:
+            raise ValueError("Esse produto não tem registro de estoque.")
+        disponivel, reservada = linha
+        if entrada:
+            cursor.execute(
+                """
+                UPDATE Estoque
+                SET quantidade_disponivel_Estoque = quantidade_disponivel_Estoque + %s
+                WHERE estoque_id_Produto = %s
+                """,
+                (quantidade, id_produto),
+            )
+            return disponivel + quantidade
+        livre = disponivel - reservada
+        if quantidade > livre:
+            raise ValueError(
+                "Só dá para retirar até o saldo livre (%s un.)." % livre
+            )
+        cursor.execute(
+            """
+            UPDATE Estoque
+            SET quantidade_disponivel_Estoque = quantidade_disponivel_Estoque - %s
+            WHERE estoque_id_Produto = %s
+            """,
+            (quantidade, id_produto),
+        )
+        return disponivel - quantidade
 
     return transacao(gravar)
 

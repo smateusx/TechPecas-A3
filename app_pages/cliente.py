@@ -14,6 +14,7 @@ with st.form("form_cliente"):
         nome = st.text_input(
             "Nome",
             placeholder="Nome completo",
+            autocomplete="off",
             help="Como o cliente deve aparecer nos pedidos.",
             key="cliente_nome",
         )
@@ -21,6 +22,7 @@ with st.form("form_cliente"):
             "CPF",
             placeholder="11 números",
             max_chars=14,
+            autocomplete="off",
             help="Informe 11 dígitos. Pontos e traço são ignorados.",
             key="cliente_cpf",
         )
@@ -36,6 +38,7 @@ with st.form("form_cliente"):
         email = st.text_input(
             "E-mail",
             placeholder="nome@email.com",
+            autocomplete="off",
             help="Não pode repetir o e-mail de outro cliente.",
             key="cliente_email",
         )
@@ -52,43 +55,49 @@ with st.form("form_cliente"):
         senha = st.text_input(
             "Senha",
             type="password",
+            autocomplete="off",
             help="Fica guardada só como hash. A tela não mostra a senha de novo.",
             key="cliente_senha",
         )
         telefone = st.text_input(
             "Telefone",
             placeholder="71999999999",
+            autocomplete="off",
             help="Pelo menos um telefone. Pode incluir DDD.",
             key="cliente_telefone",
         )
         tipo_telefone = st.text_input(
             "Tipo do telefone",
             value="Celular",
+            autocomplete="off",
             help="Por exemplo: Celular, Residencial ou Comercial.",
             key="cliente_tipo_telefone",
         )
     st.subheader("Endereço", icon=":material/home:")
     with st.container(horizontal=True):
-        rua = st.text_input("Rua", key="cliente_rua")
-        numero = st.text_input("Número", key="cliente_numero")
+        rua = st.text_input("Rua", autocomplete="off", key="cliente_rua")
+        numero = st.text_input("Número", autocomplete="off", key="cliente_numero")
         complemento = st.text_input(
             "Complemento",
+            autocomplete="off",
             help="Opcional. Apartamento, bloco ou ponto de referência.",
             key="cliente_complemento",
         )
     with st.container(horizontal=True):
-        bairro = st.text_input("Bairro", key="cliente_bairro")
-        cidade = st.text_input("Cidade", key="cliente_cidade")
+        bairro = st.text_input("Bairro", autocomplete="off", key="cliente_bairro")
+        cidade = st.text_input("Cidade", autocomplete="off", key="cliente_cidade")
         uf = st.text_input(
             "UF",
             max_chars=2,
             placeholder="BA",
+            autocomplete="off",
             help="Duas letras, como BA.",
             key="cliente_uf",
         )
         cep = st.text_input(
             "CEP",
             placeholder="40000000",
+            autocomplete="off",
             help="O CEP do endereço de entrega.",
             key="cliente_cep",
         )

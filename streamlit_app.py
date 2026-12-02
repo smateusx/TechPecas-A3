@@ -1,5 +1,8 @@
+import importlib
+
 import streamlit as st
 
+import utils.banco as _banco
 from utils.mensagens import explicar_erro_banco
 
 st.set_page_config(
@@ -14,33 +17,45 @@ st.session_state.setdefault("usuario", "aluno")
 st.session_state.setdefault("senha_banco", "Senha123")
 
 pagina = st.navigation(
-    [
-        st.Page(
-            "app_pages/pedidos.py",
-            title="Pedidos",
-            icon=":material/receipt_long:",
-            default=True,
-            help="Lista os pedidos por status e data. Cancelar pede confirmação e devolve o estoque reservado.",
-        ),
-        st.Page(
-            "app_pages/cliente.py",
-            title="Cadastrar cliente",
-            icon=":material/person_add:",
-            help="Grava cliente, um telefone e um endereço juntos. Se um dado falhar, nada é salvo.",
-        ),
-        st.Page(
-            "app_pages/novo_pedido.py",
-            title="Novo pedido",
-            icon=":material/shopping_cart:",
-            help="Abre um pedido com o preço de hoje e reserva o estoque. O endereço tem de ser do cliente.",
-        ),
-        st.Page(
-            "app_pages/estoque.py",
-            title="Produtos e estoque",
-            icon=":material/inventory_2:",
-            help="Mostra preço, marca, categoria e saldo. O saldo livre é o disponível menos o reservado.",
-        ),
-    ],
+    {
+        "": [
+            st.Page(
+                "app_pages/dashboard.py",
+                title="Dashboard",
+                icon=":material/dashboard:",
+                default=True,
+                url_path="",
+                help="Resumo de clientes, pedidos, faturamento e estoque abaixo do mínimo.",
+            ),
+        ],
+        ":material/menu:": [
+            st.Page(
+                "app_pages/pedidos.py",
+                title="Pedidos",
+                icon=":material/receipt_long:",
+                url_path="pedidos",
+                help="Lista os pedidos por status e data. Cancelar pede confirmação e devolve o estoque reservado.",
+            ),
+            st.Page(
+                "app_pages/cliente.py",
+                title="Cadastrar cliente",
+                icon=":material/person_add:",
+                help="Grava cliente, um telefone e um endereço juntos. Se um dado falhar, nada é salvo.",
+            ),
+            st.Page(
+                "app_pages/novo_pedido.py",
+                title="Novo pedido",
+                icon=":material/shopping_cart:",
+                help="Abre um pedido com o preço de hoje e reserva o estoque. O endereço tem de ser do cliente.",
+            ),
+            st.Page(
+                "app_pages/estoque.py",
+                title="Produtos e estoque",
+                icon=":material/inventory_2:",
+                help="Mostra preço, marca, categoria e saldo. O saldo livre é o disponível menos o reservado.",
+            ),
+        ],
+    },
     position="top",
 )
 
@@ -49,7 +64,7 @@ st.title(pagina.title, icon=pagina.icon)
 with st.sidebar:
     st.header("Conexão com o banco", icon=":material/database:")
     st.caption(
-        "As quatro telas usam estes dados. O banco é sempre techpecas."
+        "O painel e as telas do menu usam estes dados. O banco é sempre techpecas."
     )
     st.text_input(
         "Host",
@@ -80,7 +95,7 @@ with st.sidebar:
         % (st.session_state.host, int(st.session_state.porta))
     )
     if st.button("Testar conexão", icon=":material/database:", width="stretch"):
-        from utils.banco import consultar
+        consultar = _banco.consultar
 
         try:
             linhas = consultar("SELECT DATABASE() AS banco")
@@ -97,9 +112,10 @@ with st.sidebar:
     with st.expander("Ajuda", icon=":material/help:"):
         st.markdown(
             "1. Confira a conexão antes de gravar.\n"
-            "2. Cadastre o cliente, depois abra o pedido.\n"
+            "2. No menu, cadastre o cliente e depois abra o pedido.\n"
             "3. Cancelar não apaga o pedido: o status vira Cancelado e o estoque reservado volta.\n"
             "4. O preço do item fica o da hora da venda, mesmo que o catálogo mude depois."
         )
 
+importlib.reload(_banco)
 pagina.run()

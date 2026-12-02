@@ -1,10 +1,24 @@
 import mysql.connector
 import streamlit as st
 
-from utils.banco import consultar
+from utils.banco import ajustar_estoque, consultar
 from utils.mensagens import explicar_erro_banco
 
 st.caption("Saldo livre é o disponível menos o reservado. Abaixo do mínimo, a linha indica reposição.")
+
+with st.expander("Menu da tabela (tradução)", icon=":material/translate:"):
+    st.markdown(
+        "Ao clicar no nome da coluna, o Streamlit ainda mostra o menu em inglês. "
+        "O que cada opção faz:\n\n"
+        "- **Sort ascending** → ordenar do menor para o maior\n"
+        "- **Sort descending** → ordenar do maior para o menor\n"
+        "- **Statistics** → resumo numérico da coluna\n"
+        "- **Format** → tipo e casas decimais\n"
+        "- **Autosize** → ajustar a largura da coluna\n"
+        "- **Pin column** → deixar a coluna fixa ao rolar\n"
+        "- **Hide column** → esconder a coluna\n"
+        "- **Header Row** → opções da linha de título"
+    )
 
 busca = st.text_input(
     "Buscar",
@@ -16,7 +30,7 @@ busca = st.text_input(
 try:
     linhas = consultar(
         """
-        SELECT pr.nome_Produto, m.nome_Marca, c.nome_Categoria, pr.preco_Produto,
+        SELECT pr.id_Produto, pr.nome_Produto, m.nome_Marca, c.nome_Categoria, pr.preco_Produto,
                e.quantidade_disponivel_Estoque, e.quantidade_reservada_Estoque,
                e.Estoque_minimo
         FROM Produto pr
@@ -64,6 +78,14 @@ if abaixo:
         icon=":material/warning:",
     )
 
+produtos_opcoes = {
+    "%s (%s)" % (linha["nome_Produto"], linha["nome_Marca"]): linha["id_Produto"]
+    for linha in linhas
+}
+
+for linha in linhas:
+    linha.pop("id_Produto", None)
+
 st.dataframe(
     linhas,
     hide_index=True,
@@ -80,3 +102,60 @@ st.dataframe(
         "situacao": st.column_config.TextColumn("Situação"),
     },
 )
+
+st.subheader("Ajustar estoque", anchor=False)
+st.caption(
+    "Entrada aumenta o disponível (compra ou reposição). "
+    "Saída diminui o disponível, até o saldo livre. "
+    "Pedidos só reservam peças; cancelar um pedido devolve a reserva."
+)
+
+with st.form("form_ajuste_estoque", clear_on_submit=False):
+    rotulo_produto = st.selectbox(
+        "Produto",
+        options=list(produtos_opcoes),
+        help="Escolha o item do catálogo.",
+        key="ajuste_produto",
+    )
+    with st.container(horizontal=True):
+        operacao = st.radio(
+            "Operação",
+            options=["Entrada", "Saída"],
+            horizontal=True,
+            key="ajuste_operacao",
+        )
+        qtd_ajuste = st.number_input(
+            "Quantidade",
+            min_value=1,
+            step=1,
+            value=1,
+            key="ajuste_quantidade",
+        )
+    aplicar = st.form_submit_button(
+        "Aplicar ajuste",
+        icon=":material/inventory:",
+        width="stretch",
+    )
+
+if aplicar:
+    id_produto = produtos_opcoes[rotulo_produto]
+    try:
+        novo_disp = ajustar_estoque(
+            id_produto,
+            qtd_ajuste,
+            entrada=operacao == "Entrada",
+        )
+        st.success(
+            "Disponível atualizado para %s unidade(s)." % novo_disp,
+            title="Estoque ajustado",
+            icon=":material/check_circle:",
+        )
+        st.rerun()
+    except ValueError as erro:
+        st.warning(
+            str(erro),
+            title="Ajuste não aplicado",
+            icon=":material/warning:",
+        )
+    except mysql.connector.Error as erro:
+        st.error(explicar_erro_banco(erro), title="Erro no banco", icon=":material/error:")
