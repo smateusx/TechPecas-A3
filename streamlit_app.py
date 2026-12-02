@@ -1,11 +1,17 @@
 import streamlit as st
 
-st.set_page_config(page_title="TechPeças Digital", layout="wide")
+from utils.mensagens import explicar_erro_banco
 
-st.session_state.setdefault("host", "127.0.0.1")
+st.set_page_config(
+    page_title="TechPeças Digital",
+    page_icon=":material/storefront:",
+    layout="wide",
+)
+
+st.session_state.setdefault("host", "192.168.56.101")
 st.session_state.setdefault("porta", 3306)
-st.session_state.setdefault("usuario", "root")
-st.session_state.setdefault("senha_banco", "")
+st.session_state.setdefault("usuario", "aluno")
+st.session_state.setdefault("senha_banco", "Senha123")
 
 pagina = st.navigation(
     [
@@ -14,37 +20,25 @@ pagina = st.navigation(
             title="Pedidos",
             icon=":material/receipt_long:",
             default=True,
-            help=(
-                "Lista os pedidos por status e data. O cancelamento é lógico "
-                "e devolve a quantidade reservada ao estoque."
-            ),
+            help="Lista os pedidos por status e data. Cancelar pede confirmação e devolve o estoque reservado.",
         ),
         st.Page(
             "app_pages/cliente.py",
             title="Cadastrar cliente",
             icon=":material/person_add:",
-            help=(
-                "Grava cliente, um telefone e um endereço na mesma transação. "
-                "Se um INSERT falhar, nada fica pela metade."
-            ),
+            help="Grava cliente, um telefone e um endereço juntos. Se um dado falhar, nada é salvo.",
         ),
         st.Page(
             "app_pages/novo_pedido.py",
             title="Novo pedido",
             icon=":material/shopping_cart:",
-            help=(
-                "Abre um pedido com o preço de hoje e reserva o estoque. "
-                "O endereço de entrega precisa ser do próprio cliente."
-            ),
+            help="Abre um pedido com o preço de hoje e reserva o estoque. O endereço tem de ser do cliente.",
         ),
         st.Page(
             "app_pages/estoque.py",
             title="Produtos e estoque",
             icon=":material/inventory_2:",
-            help=(
-                "Mostra preço, marca, categoria e saldo de cada produto, "
-                "incluindo o que já está reservado em pedidos."
-            ),
+            help="Mostra preço, marca, categoria e saldo. O saldo livre é o disponível menos o reservado.",
         ),
     ],
     position="top",
@@ -53,20 +47,59 @@ pagina = st.navigation(
 st.title(pagina.title, icon=pagina.icon)
 
 with st.sidebar:
-    st.header("Conexão com o MySQL")
-    st.text_input("Host", key="host")
-    st.number_input("Porta", min_value=1, max_value=65535, step=1, key="porta")
-    st.text_input("Usuário", key="usuario")
-    st.text_input("Senha", type="password", key="senha_banco")
-    st.caption("Banco: techpecas. Quem usa a VM troca só o host.")
-    if st.button("Testar conexão", icon=":material/database:"):
+    st.header("Conexão com o banco", icon=":material/database:")
+    st.caption(
+        "As quatro telas usam estes dados. O banco é sempre techpecas."
+    )
+    st.text_input(
+        "Host",
+        key="host",
+        help="Endereço da máquina virtual nesta rede. O padrão é 192.168.56.101. A janela do VirtualBox precisa ficar aberta.",
+    )
+    st.number_input(
+        "Porta",
+        min_value=1,
+        max_value=65535,
+        step=1,
+        key="porta",
+        help="O MariaDB escuta na porta 3306.",
+    )
+    st.text_input(
+        "Usuário",
+        key="usuario",
+        help="Usuário criado na máquina virtual. O padrão é aluno.",
+    )
+    st.text_input(
+        "Senha",
+        type="password",
+        key="senha_banco",
+        help="Senha do usuário do banco. O padrão da VM é Senha123.",
+    )
+    st.caption(
+        "Destino atual: %s:%s, banco techpecas."
+        % (st.session_state.host, int(st.session_state.porta))
+    )
+    if st.button("Testar conexão", icon=":material/database:", width="stretch"):
         from utils.banco import consultar
 
         try:
             linhas = consultar("SELECT DATABASE() AS banco")
-            st.success("Conectado em %s." % linhas[0]["banco"], title="Conexão ok")
+            st.session_state.conexao_ok = True
+            st.session_state.conexao_msg = "Conectado ao banco %s." % linhas[0]["banco"]
         except Exception as erro:
-            mensagem = getattr(erro, "msg", None) or str(erro)
-            st.error(mensagem, title="Não conectou")
+            st.session_state.conexao_ok = False
+            st.session_state.conexao_msg = explicar_erro_banco(erro)
+    if "conexao_msg" in st.session_state:
+        if st.session_state.conexao_ok:
+            st.success(st.session_state.conexao_msg, title="Conexão ok", icon=":material/check_circle:")
+        else:
+            st.error(st.session_state.conexao_msg, title="Não conectou", icon=":material/error:")
+    with st.expander("Ajuda", icon=":material/help:"):
+        st.markdown(
+            "1. Confira a conexão antes de gravar.\n"
+            "2. Cadastre o cliente, depois abra o pedido.\n"
+            "3. Cancelar não apaga o pedido: o status vira Cancelado e o estoque reservado volta.\n"
+            "4. O preço do item fica o da hora da venda, mesmo que o catálogo mude depois."
+        )
 
 pagina.run()
