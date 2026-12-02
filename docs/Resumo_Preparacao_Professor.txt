@@ -53,6 +53,7 @@ use a VM (VirtualBox) conforme edital.
   1) sql/TechPecas_schema.sql   — CREATE DATABASE + 15 tabelas
   2) sql/02_dml.sql             — dados de teste + exemplos UPDATE/DELETE
   3) sql/03_dql.sql             — consultas de gestão (relatório / demo)
+  4) sql/04_testes_validacao.sql — 24 testes; CALL sp_testes_integridade();
 
 3.3 As 15 tabelas
   Cliente, Telefone, Endereco

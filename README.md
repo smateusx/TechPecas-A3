@@ -9,6 +9,7 @@ No MySQL Workbench, nesta ordem:
 1. `sql/TechPecas_schema.sql`
 2. `sql/02_dml.sql`
 3. `sql/03_dql.sql`
+4. `sql/04_testes_validacao.sql` (cria a procedure; depois execute `CALL sp_testes_integridade();`)
 
 ## Aplicação
 
