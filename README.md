@@ -37,3 +37,13 @@ A máquina virtual Ubuntu Server com MariaDB está disponível para os integrant
 ### Download da máquina virtual
 
 [Baixar máquina virtual pelo Google Drive](https://drive.google.com/file/d/1X03FoJ_zmf5NkjCaGgwqGH7EcIV69Ti2/view?usp=sharing)
+
+## Material para defesa e estudo
+
+| Arquivo | Descrição |
+| -------- | ---------- |
+| [Resumo_Preparacao_Professor.txt](docs/Resumo_Preparacao_Professor.txt) | Back, front, banco, CRUD e perguntas do professor |
+| [Guia_Apresentacao.md](docs/Guia_Apresentacao.md) | Roteiro da demonstração na aula |
+
+Link direto para baixar o resumo (TXT):  
+https://github.com/smateusx/TechPecas-A3/raw/main/docs/Resumo_Preparacao_Professor.txt

@@ -1,0 +1,307 @@
+================================================================================
+TECHPEÇAS DIGITAL — RESUMO PARA DEFESA (BACK, FRONT E BANCO)
+================================================================================
+Repositório: https://github.com/smateusx/TechPecas-A3
+Disciplina: Oracle Academy — Database Design & Programming with SQL (A3)
+Cenário: Loja TechPeças Digital (e-commerce de peças de informática), Salvador.
+NÃO é o cenário SaúdeDigital do edital (é outro modelo didático).
+
+================================================================================
+1. O QUE O PROJETO ENTREGA
+================================================================================
+- Modelo de dados (DER / MySQL Workbench .mwb) + memorial em docs/
+- Scripts SQL: schema (DDL), carga (DML), consultas (DQL) na pasta sql/
+- Aplicação web Streamlit conectada ao MariaDB na máquina virtual
+- Demonstração de CRUD e regras de negócio (transações, cancelamento lógico)
+
+Edital (40 pts, visão geral): relatório, demo VirtualBox + ferramenta SQL + CRUD,
+defesa oral, certificados Oracle. GitHub com SQL, DER, README e commits do grupo.
+
+================================================================================
+2. ARQUITETURA (VISÃO GERAL)
+================================================================================
+
+  [Navegador]  →  Streamlit (Python, porta 8501, Windows)
+                         |
+                         |  mysql-connector-python
+                         v
+  [VM VirtualBox]  →  MariaDB 11.8 (porta 3306, IP host-only 192.168.56.101)
+                         |
+                         banco: techpecas (15 tabelas InnoDB)
+
+FRONT (interface): Streamlit 1.67 — não é React/Vue; páginas em app_pages/
+BACK (lógica):     utils/banco.py — SQL explícito, transações, validações
+BANCO:             MariaDB na VM Ubuntu; mesmo modelo pode ser mostrado no
+                   DBeaver ou MySQL Workbench a partir do Windows.
+
+IMPORTANTE: O banco NÃO roda no WAMP do Windows para a demonstração oficial;
+use a VM (VirtualBox) conforme edital.
+
+================================================================================
+3. BANCO DE DADOS
+================================================================================
+
+3.1 Conexão (app, DBeaver, Workbench)
+  Host:     192.168.56.101
+  Porta:    3306
+  Usuário:  aluno
+  Senha:    definida na VM (ex.: Senha123 — não commitar senha no Git)
+  Banco:    techpecas (sempre)
+  Motor:    InnoDB, charset utf8mb4
+
+3.2 Ordem para criar/cargar do zero
+  1) sql/TechPecas_schema.sql   — CREATE DATABASE + 15 tabelas
+  2) sql/02_dml.sql             — dados de teste + exemplos UPDATE/DELETE
+  3) sql/03_dql.sql             — consultas de gestão (relatório / demo)
+
+3.3 As 15 tabelas
+  Cliente, Telefone, Endereco
+  Categoria (auto-relacionamento pai/filho), Marca, Produto
+  Estoque (1:1 com Produto — PK = estoque_id_Produto)
+  Pedido, Itempedido (N:N Pedido–Produto, PK composta)
+  Pagamento, Entrega, Transportadora
+  Fornecedor, Compra, ItemCompra (compras de fornecedor)
+
+3.4 Relacionamentos importantes (para perguntas)
+  - Pedido → Cliente + Endereco (endereço deve ser do mesmo cliente; validado no app)
+  - Itempedido guarda preco_unitario_Item na hora da venda (RN18 — snapshot)
+  - valor_Pedido = soma dos itens + frete, gravado no pedido (não é coluna calculada)
+  - Estoque: quantidade_disponivel_Estoque e quantidade_reservada_Estoque
+    Saldo LIVRE = disponível − reservada
+  - FK em geral: ON DELETE NO ACTION, ON UPDATE NO ACTION
+    (não apaga cliente com pedido; DELETE de cliente com pedido falha — há exemplo
+     comentado no 02_dml.sql)
+
+3.5 ENUMs úteis
+  Pedido.status_Pedido:
+    Aguardando pagamento, Pago, Em separação, Enviado, Entregue, Cancelado
+  Pagamento.status_Pagamento: Pendente, Aprovado, Recusado, Estornado
+  Pagamento.forma_de_Pagamento: Cartão de crédito, débito, Pix, Boleto
+
+3.6 Dados de teste (02_dml.sql) — exemplos para citar
+  - 6 clientes iniciais (+ cadastros pelo app depois)
+  - 5 pedidos com status variados; pedido 2 aguardando pagamento; pedido 3 cancelado
+  - Memória e SSD abaixo do estoque mínimo (consulta de reposição)
+  - UPDATE que muda pedido 4 para Enviado; DELETE de um telefone (delete físico permitido)
+
+================================================================================
+4. BACK-END (utils/banco.py)
+================================================================================
+
+4.1 Conexão
+  - autocommit = False (transações manuais)
+  - consultar() com cache Streamlit 1 minuto; após gravar, cache é limpo
+
+4.2 Funções principais
+  cadastrar_cliente(dados)
+    INSERT Cliente + Telefone + Endereco na mesma transação
+    Validações: CPF 11 dígitos, senha, telefone, endereço completo, sexo, UF
+    Senha: SHA-256 em senha_Cliente (não texto puro)
+
+  abrir_pedido(cliente, endereco, itens, frete, obs)
+    SELECT endereço do cliente; FOR UPDATE no estoque
+    INSERT Pedido status = Aguardando pagamento
+    INSERT Itempedido com preço atual do catálogo
+    UPDATE Estoque: aumenta quantidade_reservada_Estoque
+    NÃO cria linha em Pagamento automaticamente
+
+  cancelar_pedido(id)
+    Não apaga pedido; UPDATE status_Pedido = Cancelado
+    Devolve reserva no estoque (reservada − quantidade do item)
+    Bloqueia se já Cancelado ou Entregue
+
+  ajustar_estoque(id_produto, qtd, entrada=True/False)
+    Entrada: soma no disponível
+    Saída: subtrai do disponível (máximo = saldo livre)
+
+4.3 O que o back NÃO faz hoje (dizer com honestidade na defesa)
+  - Tela para confirmar pagamento (Pix/cartão) — use UPDATE no DBeaver
+  - Tela de compra de fornecedor (RN31) — só no modelo/SQL
+  - Exclusão física de pedido ou cliente pela interface
+
+================================================================================
+5. FRONT-END (Streamlit)
+================================================================================
+
+5.1 Como subir
+  cd TechPecas-A3
+  .venv\Scripts\activate
+  streamlit run streamlit_app.py
+  Abrir http://localhost:8501
+
+5.2 Navegação
+  - Dashboard (página inicial): KPIs, gráfico pedidos por status, últimos pedidos,
+    produtos abaixo do mínimo
+  - Menu (hambúrguer): Pedidos | Cadastrar cliente | Novo pedido | Produtos e estoque
+
+5.3 Barra lateral (todas as telas)
+  Host, porta, usuário, senha do MariaDB; botão Testar conexão; Ajuda
+
+5.4 Telas e propósito
+  Dashboard     — leitura agregada (R do CRUD)
+  Pedidos       — listar/filtrar; cancelar com confirmação (U + devolução estoque)
+  Cadastrar cliente — criar cliente + telefone + endereço (C)
+  Novo pedido   — criar pedido + itens + reserva (C)
+  Produtos e estoque — consultar catálogo; Ajustar estoque entrada/saída (R e U)
+
+5.5 Heurísticas de Nielsen (implementadas na interface)
+  Status de conexão persistido; confirmação ao cancelar; avisos de erro de rede
+  (errno 2003, 1045, etc.); filtro de data; total ao vivo no pedido; estoque máximo
+  no number_input; etc.
+
+5.6 Detalhes técnicos da UI
+  - Idioma da página: pt-BR no HTML do Streamlit (script scripts/corrigir-idioma-streamlit.ps1
+    se reinstalar o venv)
+  - Menu interno das tabelas (Sort ascending…) é do componente Streamlit — inglês
+  - Cadastro: autocomplete desligado nos campos para evitar bug de “cadastro incompleto”
+
+================================================================================
+6. CRUD NA PRÁTICA (ROTEIRO PARA O PROFESSOR)
+================================================================================
+
+C — CREATE
+  App: Cadastrar cliente; Novo pedido; Ajustar estoque (entrada)
+  SQL: INSERTs do 02_dml.sql; INSERT manual em DBeaver
+
+R — READ
+  App: Dashboard, Pedidos, Estoque; filtros
+  SQL: 03_dql.sql ou SELECT * FROM Cliente/Pedido/Estoque
+
+U — UPDATE
+  App: Cancelar pedido; Ajustar estoque (saída)
+  SQL: UPDATE Pedido SET status_Pedido = 'Pago' WHERE id = ...
+       UPDATE estoque; exemplos no 02_dml.sql
+
+D — DELETE
+  App: não há delete de cliente/pedido na interface
+  Negócio: “exclusão” de pedido = cancelamento (UPDATE Cancelado)
+  SQL: DELETE permitido em registros sem vínculo (ex.: telefone no DML);
+       DELETE Cliente com pedido falha por FK (ON DELETE NO ACTION)
+
+================================================================================
+7. FLUXO DE NEGÓCIO (PEDIDO E PAGAMENTO)
+================================================================================
+
+1) Cliente cadastrado (com endereço e telefone)
+2) Novo pedido → status Aguardando pagamento; estoque RESERVADO
+3) Pagamento confirmado (hoje no DBeaver):
+     UPDATE Pedido SET status_Pedido = 'Pago' WHERE id_Pedido = N;
+   Opcional: INSERT/UPDATE na tabela Pagamento (Aprovado, Pix, valor, data)
+4) Separação / envio / entrega — outros UPDATEs de status (pode citar pedido 4 e 5 no DML)
+5) Cancelamento só ANTES de Entregue; não cancela pedido entregue
+
+Cancelar NÃO é porque foi entregue — é o contrário: entregue não cancela.
+
+================================================================================
+8. DBEAVER / WORKBENCH
+================================================================================
+
+Conexão correta: MariaDB/MySQL → 192.168.56.101, techpecas, aluno
+NÃO usar “DBeaver Sample Database (SQLite)” — é banco de exemplo (Chinook).
+
+Ver dados: expandir Tables → botão direito → Ver dados
+Ou SQL Editor:
+  USE techpecas;
+  SELECT * FROM Cliente;
+
+Triângulo laranja no editor: aviso do validador, não erro, se o SELECT retornar linhas.
+
+================================================================================
+9. MÁQUINA VIRTUAL
+================================================================================
+
+VirtualBox; VM deve ficar LIGADA durante demo e conexão
+Rede host-only típica: 192.168.56.101
+MariaDB escuta 0.0.0.0:3306 (acesso do Windows)
+README tem link OVA no Drive para colegas
+
+================================================================================
+10. ESTRUTURA DE PASTAS (GITHub)
+================================================================================
+
+sql/                  — TechPecas_schema.sql, 02_dml.sql, 03_dql.sql
+modelo/               — Loja_e-commerce_A3.mwb (DER Workbench)
+docs/                 — memorial, regras de negócio, DER PDF, este resumo
+app_pages/            — dashboard, pedidos, cliente, novo_pedido, estoque
+utils/                — banco.py (SQL), mensagens.py (erros amigáveis)
+streamlit_app.py      — entrada, navegação, conexão lateral
+.streamlit/config.toml — tema
+requirements.txt      — streamlit 1.67, mysql-connector-python 9.1
+scripts/              — corrigir-idioma-streamlit.ps1
+
+================================================================================
+11. PERGUNTAS FREQUENTES DO PROFESSOR (RESPOSTAS CURTAS)
+================================================================================
+
+P: Por que VirtualBox?
+R: Edital pede ambiente virtualizado; banco fica na VM Ubuntu com MariaDB.
+
+P: Por que Streamlit e não site “de verdade”?
+R: Edital aceita framework rápido com SQL explícito em Python; foco é modelagem e CRUD.
+
+P: Onde está o SQL?
+R: Arquivos sql/ e funções em utils/banco.py (INSERT/UPDATE/SELECT visíveis no código).
+
+P: Como garante integridade?
+R: Transações (commit/rollback), FKs, validações antes de gravar, FOR UPDATE no estoque.
+
+P: Diferença reservada e disponível?
+R: Disponível = peças na loja; reservada = comprometida em pedido aberto;
+   livre = disponível − reservada.
+
+P: Por que preço no Itempedido?
+R: RN18 — preço congelado na venda; catálogo pode mudar depois.
+
+P: Cliente pode ter vários telefones/endereços?
+R: Modelo permite; app cadastra 1 telefone e 1 endereço por vez no formulário.
+
+P: Como ficou a segurança da senha?
+R: Hash SHA-256 no banco; memorial menciona bcrypt como alternativa didática.
+
+P: Tabelas Pagamento e Entrega?
+R: No modelo e no DML; app não tem tela completa — evolução futura; demo de pagamento no SQL.
+
+P: Repositório público?
+R: Em Settings → Danger Zone pode mudar private → public; cuidado para não expor segredos.
+
+P: Trabalho em equipe no Git?
+R: Barema pede commits de todos; coordenar pushes no mesmo repositório.
+
+================================================================================
+12. CHECKLIST NO DIA DA APRESENTAÇÃO
+================================================================================
+
+[ ] VM ligada; ping 192.168.56.101
+[ ] streamlit run streamlit_app.py → Testar conexão OK
+[ ] DBeaver conectado em techpecas (não SQLite sample)
+[ ] GitHub aberto com sql/, modelo/, README
+[ ] Roteiro: R dashboard → C cliente → C pedido → U cancelar OU U pagamento no SQL
+[ ] Saber explicar DER e 2–3 consultas do 03_dql.sql
+
+================================================================================
+13. COMANDOS ÚTEIS (COLA RÁPIDA)
+================================================================================
+
+-- Listar pedidos
+SELECT id_Pedido, status_Pedido, valor_Pedido FROM Pedido ORDER BY id_Pedido DESC;
+
+-- Marcar como pago
+UPDATE Pedido SET status_Pedido = 'Pago'
+WHERE id_Pedido = ? AND status_Pedido = 'Aguardando pagamento';
+
+-- Estoque de um produto
+SELECT pr.nome_Produto, e.quantidade_disponivel_Estoque,
+       e.quantidade_reservada_Estoque,
+       e.quantidade_disponivel_Estoque - e.quantidade_reservada_Estoque AS livre
+FROM Estoque e JOIN Produto pr ON pr.id_Produto = e.estoque_id_Produto;
+
+-- Git (quando for enviar alterações)
+git add .
+git commit -m "mensagem"
+git pull origin main
+git push origin main
+
+================================================================================
+Fim do resumo — TechPeças Digital A3
+Arquivo: docs/Resumo_Preparacao_Professor.txt
+================================================================================
